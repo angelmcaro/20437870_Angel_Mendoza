@@ -1,0 +1,11 @@
+# Actividad 2 — Que el servidor administre su propia bitácora
+
+**1. ¿Por qué `logging_collector` requiere reinicio y `log_statement` solo recarga?**
+`logging_collector` requiere un reinicio completo del servicio porque modifica la arquitectura de procesos internos de PostgreSQL. Al activarlo, el motor debe crear un proceso en segundo plano (background worker) completamente nuevo dedicado exclusivamente a capturar la salida estándar (stderr) y redirigirla a los archivos físicos de log. Por el contrario, `log_statement` únicamente cambia una variable de configuración en memoria sobre qué nivel de detalle se va a imprimir; no requiere crear ni destruir procesos a nivel de sistema operativo, por lo que una simple recarga (reload) es suficiente.
+
+**2. ¿Qué ventaja tiene que la bitácora se lea con SQL y no con una herramienta del sistema operativo o del contenedor? ¿Qué riesgo introduce?**
+**Ventaja:** Facilita enormemente el análisis y la administración centralizada. Permite a los administradores de base de datos (DBA) consultar, filtrar (usando `ILIKE` o expresiones regulares) y exportar los logs directamente desde su cliente SQL habitual, sin necesidad de solicitar cuentas de usuario, acceso por SSH o privilegios elevados (sudo) en el sistema operativo subyacente donde reside el motor.
+**Riesgo:** Introduce un riesgo significativo de seguridad relacionado con la exposición de información sensible. Si los permisos de la vista o de las funciones subyacentes (`pg_read_file`) no se configuran con extremo rigor (como aislarlo en un esquema `dba`), un usuario malintencionado con acceso SQL básico podría llegar a leer los logs. Estos logs pueden contener consultas en texto plano, estructuras de la base de datos o, en caso de errores de aplicación, incluso datos personales o credenciales.
+
+**3. ¿Quién debería poder consultar `dba.bitacora`?**
+El acceso debe estar estrictamente limitado al rol de superusuario (`postgres`) o, en su defecto, a un rol específico creado exclusivamente para tareas de auditoría y administración de bases de datos. Ningún usuario de aplicación (como `app_ventas`), usuario de soporte, ni el esquema público (`PUBLIC`) deben tener privilegios de selección (`SELECT`) sobre esta vista.

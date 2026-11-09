@@ -1,0 +1,10 @@
+# Actividad 14 — Límites de la auditoría
+
+**1. Si `clientes` tuviera un millón de registros, ¿qué ocurriría con la auditoría tras un `UPDATE` sin WHERE?**
+Ocurriría un impacto catastrófico tanto en rendimiento como en almacenamiento. Al dispararse la cláusula `FOR EACH ROW`, la función de auditoría se ejecutaría un millón de veces de manera simultánea en una sola transacción. Esto insertaría un millón de filas en la tabla `auditoria.cambios_clientes`, cada una con el documento JSONB completo del estado anterior y posterior. Como resultado, se saturaría el espacio en disco, se dispararía el consumo de la memoria RAM y de los registros de transacción (WAL), y la transacción masiva sufriría un bloqueo o una ralentización extrema (cuello de botella por I/O).
+
+**2. Propón quién podría autorizar la depuración de `auditoria.cambios_clientes`.**
+La depuración o borrado de los registros históricos de auditoría es una decisión de alta sensibilidad corporativa que **nunca** debe ser autorizada unilateralmente por el Administrador de Base de Datos (DBA). Debe ser autorizada colegiadamente por el **Comité de Cumplimiento / Oficial de Privacidad (DPO)**, el **Director Legal o de Seguridad de la Información (CISO)**, y respaldada por normativas internas que cumplan con los plazos legales de retención de datos aplicables a la organización.
+
+**3. ¿Por qué `log_statement = 'all'` puede convertir la bitácora en un nuevo depósito de datos sensibles?**
+Porque al registrar absolutamente todas las consultas ejecutadas en el servidor (incluyendo sentencias `SELECT` de lectura, parámetros de búsqueda y cuerpos completos de transacciones), la bitácora acumulará de forma masiva información confidencial y datos personales en texto plano (como números de tarjetas, contraseñas enviadas por error en consultas, correos electrónicos, RFCs o datos médicos). Si la bitácora se convierte en un contenedor pasivo de todo lo que pasa por el motor sin un control de acceso extremadamente riguroso, se transforma en un "punto único de fallo" y en un blanco de ataque sumamente atractivo para exfiltración de datos.

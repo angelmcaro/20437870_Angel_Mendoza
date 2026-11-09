@@ -1,0 +1,11 @@
+# Actividad 8 — Errores y operaciones rechazadas
+
+**1. ¿El intento de `soporte_ana` causó algún daño? ¿Por qué debe auditarse de todos modos?**
+No causó ningún daño a los datos porque el motor de PostgreSQL intervino inmediatamente y bloqueó la ejecución de la sentencia por falta de permisos. Sin embargo, debe auditarse obligatoriamente porque los errores de permisos denegados son indicadores críticos de seguridad (Indicadores de Compromiso). Pueden revelar que un usuario legítimo está intentando exceder sus funciones (abuso de confianza), que una aplicación está mal configurada, o que un atacante ha comprometido esa cuenta y está explorando los límites de lo que puede alterar o destruir dentro de la base de datos.
+
+**2. ¿Qué diferencia hay entre un error de autorización (esta actividad) y uno de autenticación (Actividad 5)?**
+*   **Autenticación (Actividad 5):** Tiene que ver con la *identidad*. Ocurre en la puerta de entrada cuando el cliente no puede demostrar quién es (ej. contraseña incorrecta o usuario inexistente). El servidor rechaza la conexión y el usuario ni siquiera logra entrar.
+*   **Autorización (Esta actividad):** Tiene que ver con los *permisos*. El usuario ya comprobó su identidad y está legítimamente conectado al servidor, pero intenta ejecutar una operación sobre un objeto (como hacer un `DELETE` en una tabla) para la cual no se le han concedido los privilegios necesarios.
+
+**3. ¿Qué indica el error de `DROP ROLE` sobre el orden correcto para dar de baja a un usuario?**
+El error demuestra que PostgreSQL mantiene una integridad estricta en su catálogo y no permite eliminar un rol si existen objetos que dependen de él (en este caso, los privilegios otorgados sobre la tabla `clientes`). Esto indica que el orden correcto para dar de baja a un usuario es: primero retirar sus privilegios y dependencias (usando sentencias como `REVOKE`, o `DROP OWNED / REASSIGN OWNED` si es dueño de objetos) y, únicamente cuando el usuario ya no esté vinculado a ninguna estructura de la base de datos, ejecutar finalmente el comando `DROP ROLE`.

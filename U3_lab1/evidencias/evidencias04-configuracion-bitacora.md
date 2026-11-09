@@ -1,0 +1,10 @@
+# Actividad 4 — Configurar la bitácora
+
+**1. ¿Por qué el proceso que registra el cambio es el principal y no tu sesión?**
+Porque la acción que desencadena el registro real en el log no es el comando `ALTER SYSTEM` (que solo escribe en un archivo de configuración), sino la instrucción `SELECT pg_reload_conf();`. Al ejecutar esta recarga, se le envía una señal (SIGHUP) al proceso principal de PostgreSQL (PID 1). Es este proceso padre el que lee los nuevos archivos de configuración y aplica los cambios en memoria globalmente. Por lo tanto, desde la perspectiva del sistema, es el PID 1 quien realizó el cambio de configuración en el motor, no tu sesión individual.
+
+**2. ¿Qué pasaría si alguien ejecutara `ALTER SYSTEM SET log_statement = 'none'`? ¿Quedaría rastro?**
+Si el atacante ejecuta ese comando y luego recarga la configuración (`pg_reload_conf()`), el comando exacto `ALTER SYSTEM` no quedaría registrado si `log_statement` estaba previamente en `ddl` (ya que `ALTER SYSTEM` no se considera estrictamente un DDL, sino un comando utilitario). Sin embargo, **sí quedaría un rastro irrefutable de que la configuración fue alterada**. La bitácora registraría una línea proveniente del proceso principal (PID 1) indicando: `parameter "log_statement" changed to "none"`. El administrador vería la fecha, hora exacta en que se apagó el registro, pero tal vez no el usuario que lo hizo, dependiendo de cómo estuviera el prefijo en ese momento.
+
+**3. ¿Por qué no se recomienda editar `postgresql.auto.conf` a mano?**
+Porque el archivo `postgresql.auto.conf` está diseñado específicamente para ser gestionado de forma exclusiva y automática por el motor de PostgreSQL a través del comando `ALTER SYSTEM`. Si un administrador lo edita a mano utilizando un editor de texto (como `nano` o `vim`), corre el alto riesgo de introducir errores de sintaxis o corromper el formato del archivo. Si este archivo se corrompe, PostgreSQL fallará catastróficamente al intentar leerlo durante el próximo reinicio o recarga, provocando una denegación de servicio (caída de la base de datos). Para configuraciones manuales siempre se debe usar `postgresql.conf`.

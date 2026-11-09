@@ -1,0 +1,11 @@
+# Actividad 13 — Altas y bajas
+
+**1. El cliente Pedro Ruiz ya no existe en `clientes`. ¿Dónde queda evidencia de que existió y de sus datos?**
+La evidencia histórica y el respaldo completo de que existió, junto con todos sus datos y atributos en el momento de la inserción y eliminación, quedan resguardados de forma permanente en la tabla de auditoría `auditoria.cambios_clientes`. Gracias a que el disparador capturó la operación `INSERT` guardando el documento completo en formato `JSONB` (`valores_despues`) y la operación `DELETE` guardando el estado previo (`valores_antes`), la información sobrevive intacta a pesar de que el registro haya sido borrado por completo de la tabla principal.
+
+**2. ¿Por qué `ip_cliente` está vacía en los eventos 2 y 3?**
+Aparece vacía porque esos eventos fueron ejecutados directamente por la sesión del administrador (`postgres`), la cual se conectó al servidor utilizando un *socket* de dominio Unix local en lugar de una conexión TCP/IP. Al no utilizar redes, el sistema operativo no provee una dirección IP de cliente que registrar.
+
+**3. La política de retención de la Unidad II pedía eliminar datos cuando ya no fueran necesarios. ¿Qué conflicto aparece? ¿Quién debe resolverlo?**
+*   **El conflicto:** Surge una colisión directa entre el principio de minimización/retención de datos (que exige borrar información obsoleta para cumplir normativas de privacidad como GDPR o leyes de protección de datos personales) y el principio de auditoría e integridad forense (que exige conservar los registros históricos de manera indefinida o por largos periodos para investigar incidentes). Si borras el registro del cliente, la tabla de auditoría sigue guardando datos personales sensibles (como nombres, correos y RFCs) que teóricamente ya deberías haber eliminado.
+*   **Quién debe resolverlo:** Este conflicto no es una decisión técnica que le corresponda resolver de forma unilateral al Administrador de Base de Datos (DBA). Debe ser resuelto a nivel organizacional e institucional mediante la colaboración entre el **Oficial de Cumplimiento / Privacidad (Data Protection Officer)**, el **departamento legal** y la dirección de seguridad de la información, quienes deben establecer políticas claras de borrado programado (purge) o anonimización para las tablas de auditoría.

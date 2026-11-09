@@ -1,0 +1,7 @@
+# Actividad 7 — Modificaciones de datos: `ddl` frente a `mod`
+
+**1. ¿Qué nivel habría registrado la lectura del RFC? ¿Qué costo tendría en un servidor con miles de consultas por minuto?**
+Para registrar consultas de solo lectura (como el `SELECT` del RFC), el parámetro `log_statement` tendría que haberse configurado en el nivel `all`. Sin embargo, en un entorno de producción con alta concurrencia (miles de consultas por minuto), activar el nivel `all` tendría un costo operativo y de rendimiento inaceptable. Generaría un cuello de botella masivo en las operaciones de entrada/salida (I/O) del disco al intentar escribir cada transacción, consumiría rápidamente el almacenamiento disponible saturando los discos y ralentizaría significativamente los tiempos de respuesta globales de la base de datos.
+
+**2. ¿Qué le falta a esta bitácora para revertir el cambio con certeza?**
+A esta bitácora le falta el estado o valor anterior de los datos antes de la modificación. La configuración de `log_statement = 'mod'` registra exitosamente la sentencia SQL exacta que se ejecutó (por ejemplo, `UPDATE clientes SET telefono = '...'`), pero no guarda qué número de teléfono existía en esa fila antes de ser sobreescrito. Sin el dato histórico original, es imposible hacer un "rollback" o revertir el cambio con total certeza basándose únicamente en el log del servidor.

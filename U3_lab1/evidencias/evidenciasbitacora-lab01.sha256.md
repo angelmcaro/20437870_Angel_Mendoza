@@ -1,0 +1,15 @@
+**1. Un resumen SHA-256, ¿impide que alguien modifique la bitácora? ¿Qué permite demostrar?**
+No, un resumen criptográfico (hash) SHA-256 **no impide** de ninguna manera que un atacante o un administrador malintencionado modifique el archivo de la bitácora original. Su función no es preventiva sino detectora: lo que permite demostrar es la **integridad de los datos a lo largo del tiempo**. Si el archivo sufre tan solo la alteración de un solo carácter, al volver a calcular su hash SHA-256 el resultado será completamente diferente, lo que evidencia de forma matemática e irrefutable que el archivo fue manipulado o corrompido desde su captura inicial.
+
+**2. ¿Dónde debería guardarse el hash para que sea útil como control de integridad?**
+Para que cumpla verdaderamente su propósito como mecanismo de seguridad, el hash SHA-256 generado debe almacenarse en un **medio externo, seguro e independiente** del servidor donde reside la bitácora original (por ejemplo, en un sistema de almacenamiento cifrado y protegido por políticas de solo lectura, o en un repositorio centralizado de control de versiones con control de acceso estricto). Si el hash se guarda en el mismo disco y servidor que el archivo de log, un atacante con acceso root podrá modificar tanto el log como el hash calculado, volviendo inservible la verificación.
+
+**3. La guía NIST SP 800-92 trata la conservación y protección de bitácoras (REF-U3-03). ¿Qué riesgos tiene conservar la bitácora solo en el servidor que la produce?**
+Conservar los registros de auditoría exclusivamente en el mismo servidor local que genera los eventos introduce riesgos críticos de seguridad y disponibilidad:
+*   **Destrucción de evidencias por el atacante:** Si un intruso logra comprometer el servidor y obtiene privilegios administrativos, lo primero que hará será borrar o alterar los archivos de log locales para borrar sus huellas y obstaculizar cualquier análisis forense.
+*   **Pérdida por fallas de infraestructura:** Si el disco duro del servidor falla, el sistema operativo se corrompe o el servidor sufre un daño físico irreparable, todo el historial de auditoría se pierde de forma permanente.
+*   **Abuso de privilegios locales:** Un administrador local corrupto puede manipular los archivos a su antojo para encubrir malas prácticas sin que nadie en la organización se percate.
+
+**4. Propón durante cuánto tiempo conservarías esta bitácora y justifica tu criterio.**
+Para un entorno corporativo y comercial estándar que maneja bases de datos con información financiera y transaccional, sugiero conservar la bitácora durante un periodo mínimo de **1 a 3 años**. 
+*   *Justificación:* Este lapso equilibra adecuadamente la necesidad de cumplir con normativas fiscales, auditorías contables anuales y plazos legales para la resolución de disputas comerciales o investigaciones de fraude interno, sin llegar a incurrir en costos de almacenamiento masivo e innecesario por retenciones indefinidas de datos de bajo valor operativo.

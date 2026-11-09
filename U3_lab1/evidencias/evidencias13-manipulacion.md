@@ -1,0 +1,10 @@
+# Actividad 13 (Continuación) / Actividad Final — Manipulación de la auditoría
+
+**1. ¿Qué evidencia permite detectar que hubo un cambio sin auditar?**
+La evidencia reside en la bitácora del servidor (`dba.bitacora`). A pesar de que el disparador fue desactivado temporalmente para ocultar la modificación en la tabla de auditoría, el nivel de registro `log_statement = 'ddl'` dejó grabado de forma irrefutable el momento exacto en que el administrador ejecutó los comandos: `ALTER TABLE clientes DISABLE TRIGGER trg_auditoria_clientes;` y su posterior re-habilitación con `ENABLE TRIGGER`. Cualquier auditor que revise los logs podrá notar la ventana de tiempo en la que el mecanismo de control estuvo inactivo.
+
+**2. ¿Qué control administrativo (no técnico) reduciría este riesgo?**
+Ningún control puramente técnico dentro de la misma instancia de base de datos puede detener a un usuario con privilegios totales de administración. Por lo tanto, el control administrativo indispensable es la **Segregación de Funciones (SoD)** combinada con políticas de auditoría cruzada: estipular por normativa interna que la persona que administra y opera la base de datos no sea la misma que audita, recopila y revisa los logs del servidor.
+
+**3. Relaciona esta actividad con el principio de separación de funciones de la Unidad II.**
+Esta actividad demuestra en la práctica por qué la separación de funciones es vital en ciberseguridad. Si un solo rol o persona posee el control absoluto tanto de la operación de los datos como de la infraestructura de bitácoras, el sistema se vuelve vulnerable al abuso de privilegios (un administrador malintencionado podría borrar huellas o desactivar controles impunemente). Para mitigar esto, las organizaciones deben exportar y centralizar las bitácoras en tiempo real hacia un SIEM o sistema externo gestionado por un equipo de seguridad independiente, asegurando que el administrador local no tenga la capacidad de alterar o borrar la evidencia de sus propias acciones.
