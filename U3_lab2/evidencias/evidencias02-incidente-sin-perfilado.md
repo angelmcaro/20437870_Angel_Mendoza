@@ -1,0 +1,9 @@
+# Actividad 2 — El incidente sin perfilado
+
+**1. ¿Puedes demostrar qué cambió? ¿Y quién se conectó a esa hora?**
+* **Qué cambió:** **No hay evidencia en los registros.** Al estar el perfilador apagado (`was: 0`), la colección `db.system.profile` tiene `0` documentos, y la bitácora global no registra las operaciones de escritura ni el valor `"GAMA780912XXX"` (resultado `0`). Aunque al consultar la colección `clientes` se observe el dato actual alterado, no existe trazabilidad histórica que demuestre el valor previo ni el momento exacto de la modificación.
+* **Quién se conectó a esa hora:** **Sí se puede demostrar.** La bitácora global registra los eventos de red (`NETWORK`) y acceso (`ACCESS`) de las conexiones `conn8` y `conn9` a las `2026-10-25T22:52:34.643+00:00`, identificando los metadatos del cliente (`app-ventas-web`) y confirmando la autenticación exitosa del usuario `app_ventas` desde `127.0.0.1`.
+
+**2. ¿Por qué mongosh abre varias conexiones (conn8, conn9, …) para una sola instrucción? ¿Cuál es la que se autentica?**
+* **Por qué abre varias conexiones:** `mongosh` utiliza internamente el driver oficial de Node.js para MongoDB, el cual gestiona un grupo de conexiones (*connection pool*) y separa el tráfico de monitoreo del tráfico operativo. Una conexión inicial se emplea para el descubrimiento de topología, envío de metadatos iniciales del cliente (`client metadata`) y verificación de estado del servidor (*handshake*/heartbeat), mientras que se abre una conexión dedicada paralela para ejecutar la sesión autenticada y enviar los comandos CRUD.
+* **Cuál es la que se autentica:** La segunda conexión (`conn9`) es la que completa el proceso de autenticación (`Successfully authenticated`), mientras que la primera (`conn8`) queda registrada como una conexión de descubrimiento sin autenticar (`Connection not authenticating`).
